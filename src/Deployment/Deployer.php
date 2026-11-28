@@ -122,10 +122,11 @@ class Deployer
 			}
 
 			unset($localPaths["/$this->deploymentFile"], $remotePaths["/$this->deploymentFile"]);
-			$toDelete = $this->allowDelete ? array_keys(array_diff_key($remotePaths, $localPaths)) : [];
+			$removed = array_keys(array_diff_key($remotePaths, $localPaths));
+			$toDelete = $this->allowDelete ? $removed : [];
 			$toUpload = array_keys(array_diff_assoc($localPaths, $remotePaths));
 
-			if ($localPaths !== $remotePaths) { // ignores allowDelete
+			if ($toUpload || $removed) {
 				$deploymentFile = $this->writeDeploymentFile($localPaths);
 			}
 
