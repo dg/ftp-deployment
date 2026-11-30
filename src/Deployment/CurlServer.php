@@ -240,7 +240,7 @@ class CurlServer extends BaseServer
 				$dirs[] = $tmp = "$path/.delete" . uniqid() . count($dirs);
 				$this->command("RNFR $entry", "RNTO $tmp");
 			} else {
-				$this->command("DELE $entry");
+				$this->removeFile($entry);
 			}
 
 			if ($progress) {

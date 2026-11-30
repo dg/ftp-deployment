@@ -276,7 +276,7 @@ class FtpServer extends BaseServer
 				$dirs[] = $tmp = "$path/.delete" . uniqid() . count($dirs);
 				Safe::ftp_rename($conn, $entry, $tmp);
 			} else {
-				Safe::ftp_delete($conn, $entry);
+				$this->removeFile($entry);
 			}
 
 			if ($progress) {

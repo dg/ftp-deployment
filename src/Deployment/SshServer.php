@@ -203,7 +203,7 @@ class SshServer extends BaseServer
 				$dirs[] = $tmp = '.delete' . uniqid() . count($dirs);
 				Safe::rename("$sftpPath/$entry", "$sftpPath/$tmp");
 			} else {
-				Safe::unlink("$sftpPath/$entry");
+				$this->removeFile("$path/$entry");
 			}
 
 			if ($progress) {
