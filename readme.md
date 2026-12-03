@@ -127,6 +127,9 @@ after[] = local: git reset HEAD --hard   ; reverts all changes in working direct
 ; files to preprocess (defaults to none)
 preprocess = *.js *.css
 
+; compress only files containing the mark /*! (defaults to yes)
+requireCompressMark = no
+
 ; file which contains hashes of all uploaded files (defaults to .htdeployment)
 deploymentFile = .deployment
 
@@ -197,6 +200,7 @@ and deleted files are deleted from server (if it is not forbidden by the `allowD
 
 Uploaded files can be processed by a preprocessor. These rules are predefined: `.css` files
 are compressed using the clean-css and `.js` are minified by UglifyJS or UglifyES (both via Node.js tool).
+By default, only files containing the mark `/*!` are compressed; set `requireCompressMark = no` to compress all of them.
 
 There is also a rule for expanding [mod_include](http://httpd.apache.org/docs/current/mod/mod_include.html) Apache directives.
 For example, you can create a file `combined.js`:
