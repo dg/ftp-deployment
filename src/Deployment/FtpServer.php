@@ -161,12 +161,7 @@ class FtpServer extends BaseServer
 		try {
 			Safe::ftp_delete($conn, $file);
 		} catch (ServerException $e) {
-			$list = [];
-			try {
-				$list = Safe::ftp_nlist($conn, $file . '*');
-			} catch (ServerException) {
-			}
-			if (in_array($file, $list, true)) {
+			if (Safe::ftp_size($conn, $file) !== -1) {
 				throw $e;
 			}
 		}
