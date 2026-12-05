@@ -14,8 +14,6 @@ namespace Deployment;
  */
 class FtpServer extends BaseServer
 {
-	private const BlockSize = 400000;
-
 	/** @var resource|null */
 	private $connection;
 
@@ -102,30 +100,22 @@ class FtpServer extends BaseServer
 	 */
 	public function writeFile(string $local, string $remote, ?callable $progress = null): void
 	{
-		$size = max(filesize($local), 1);
-		$blocks = 0;
-		$reconnects = 0;
-		do {
-			if ($progress) {
-				$progress(min($blocks * self::BlockSize * 100 / $size, 100));
-			}
-
+		$this->withReconnect(function () use ($local, $remote, $progress) {
+			$size = max(filesize($local), 1);
+			$handle = Safe::fopen($local, 'rb');
 			try {
-				$ret = $blocks === 0
-					? Safe::ftp_nb_put($this->getConnection(), $remote, $local, FTP_BINARY)
-					: Safe::ftp_nb_continue($this->getConnection());
-			} catch (ServerException $e) {
-				if ($this->url['scheme'] !== 'ftps' || ++$reconnects > 3) {
-					throw $e;
+				$ret = Safe::ftp_nb_fput($this->getConnection(), $remote, $handle, FTP_BINARY);
+				while ($ret === FTP_MOREDATA) {
+					if ($progress) {
+						$progress(min(ftell($handle) * 100 / $size, 100));
+					}
+					usleep(10000);
+					$ret = Safe::ftp_nb_continue($this->getConnection());
 				}
-				$this->connect();
-				$blocks = 0;
-				$ret = Safe::ftp_nb_put($this->getConnection(), $remote, $local, FTP_BINARY);
+			} finally {
+				fclose($handle);
 			}
-
-			$blocks++;
-			usleep(10000);
-		} while ($ret === FTP_MOREDATA);
+		});
 
 		if ($this->filePermissions) {
 			$this->chmod($remote, $this->filePermissions);
