@@ -14,6 +14,9 @@ namespace Deployment;
  */
 class FtpServer extends BaseServer
 {
+	// nanoseconds between progress callbacks, which also check for Ctrl+C; ftp_nb_continue() sends only 4 KB a call
+	private const ProgressInterval = 100_000_000;
+
 	/** @var resource|null */
 	private $connection;
 
@@ -120,6 +123,10 @@ class FtpServer extends BaseServer
 						? Safe::ftp_nb_continue($this->getConnection())
 						: Safe::ftp_nb_fput($this->getConnection(), $remote, $handle, FTP_BINARY);
 					$started = true;
+					$until = hrtime(true) + self::ProgressInterval;
+					while ($ret === FTP_MOREDATA && hrtime(true) < $until) {
+						$ret = Safe::ftp_nb_continue($this->getConnection());
+					}
 				} catch (ServerException $e) {
 					if ($this->url['scheme'] !== 'ftps' || ++$reconnects > 3) {
 						throw $e;
@@ -130,8 +137,6 @@ class FtpServer extends BaseServer
 					$ret = FTP_MOREDATA;
 					continue;
 				}
-
-				usleep(10000);
 			} while ($ret === FTP_MOREDATA);
 		} finally {
 			fclose($handle);
