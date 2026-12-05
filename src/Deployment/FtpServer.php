@@ -14,6 +14,12 @@ namespace Deployment;
  */
 class FtpServer extends BaseServer
 {
+	/** seconds without any progress after which an upload fails */
+	private const Timeout = 90;
+
+	/** nanoseconds between the progress callbacks, which also check for Ctrl+C */
+	private const ProgressInterval = 100_000_000;
+
 	/** @var resource|null */
 	private $connection;
 
@@ -105,12 +111,18 @@ class FtpServer extends BaseServer
 			$handle = Safe::fopen($local, 'rb');
 			try {
 				$ret = Safe::ftp_nb_fput($this->getConnection(), $remote, $handle, FTP_BINARY);
+				$next = $stalled = 0;
 				while ($ret === FTP_MOREDATA) {
-					if ($progress) {
+					if ($progress && hrtime(true) >= $next) {
 						$progress(min(ftell($handle) * 100 / $size, 100));
+						$next = hrtime(true) + self::ProgressInterval;
 					}
-					usleep(10000);
-					$ret = Safe::ftp_nb_continue($this->getConnection());
+					$position = ftell($handle);
+					$ret = @ftp_nb_continue($this->getConnection()); // @ a line busy for a second is only a warning
+					$stalled = ftell($handle) === $position ? $stalled + 1 : 0;
+					if ($ret === FTP_FAILED || $stalled > self::Timeout) {
+						throw new ServerException(str_replace('ftp_nb_continue(): ', '', error_get_last()['message'] ?? 'Upload failed.'));
+					}
 				}
 			} finally {
 				fclose($handle);
@@ -357,9 +369,6 @@ class FtpServer extends BaseServer
 	}
 
 
-	/**
-	 * @return resource
-	 */
 	private function getConnection(): mixed
 	{
 		return $this->connection ?? throw new ServerException('Not connected. Call connect() first.');

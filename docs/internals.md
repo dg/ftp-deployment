@@ -63,7 +63,10 @@ directory.
 wrapped by **`RetryServer`**, which retries on a `ServerException` with a reconnect —
 so callers that must bypass retries (e.g. probing whether `.running` exists) invoke
 the method with a no-retry flag that unwraps `RetryServer`. `FtpServer::writeFile`
-carries its own **FTPS mid-upload reconnect** for dropped secure connections.
+carries its own **FTPS mid-upload reconnect** for dropped secure connections. It calls
+`ftp_nb_continue()` directly, not through `Safe`: a line busy for a second is only a warning
+of ext-ftp and the upload goes on, whereas `Safe` would turn it into a failure and start the
+file over.
 **`InterruptHandler`** is a cooperative, flag-based cancel checked at defined points;
 **skip and cancel have different cleanup semantics** for the `.deploytmp` files, which
 is why skipped paths flow back into the deployment-file regeneration above.
