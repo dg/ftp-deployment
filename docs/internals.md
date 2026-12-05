@@ -81,8 +81,8 @@ everything else is a body-less request carrying the commands in `CURLOPT_QUOTE`.
 commands go out prefixed with `*`, because cURL closes the connection after a refused
 command and a refusal is how "does not exist" is learnt; the verdict is read from the
 replies collected by the header callback instead. Whether a file exists is asked with
-`SIZE`, so on a server without it `removeFile()` cannot tell a failed `DELE` from a
-missing file and stays silent.
+`SIZE` (by `FtpServer` too), so on a server without it `removeFile()` cannot tell a failed
+`DELE` from a missing file and stays silent.
 
 With `verifyCertificate = yes`, `CurlServer` verifies the certificate of the server, which
 ext-ftp cannot do. It is off by default, because hostings commonly serve a certificate of
