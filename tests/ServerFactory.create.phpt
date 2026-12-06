@@ -25,6 +25,24 @@ test('ftps:// goes through cURL when the extension is loaded', function () {
 });
 
 
+test('cURL warns when it does not reuse the connection', function () {
+	if (!extension_loaded('curl') || !extension_loaded('ftp')) {
+		Tester\Environment::skip('Requires the cURL and FTP extensions.');
+	}
+
+	$server = createServer(['remote' => 'ftps://user:secret@example.com/dir']);
+	Assert::type(Closure::class, $server->onConnectionNotReused);
+	($server->onConnectionNotReused)();
+	$log = file_get_contents(TEMP_DIR . '/factory.log');
+	Assert::contains('does not reuse the FTPS connection', $log);
+	Assert::contains("set 'curl = no'", $log);
+
+	// the FTP extension cannot verify the certificate
+	$server = createServer(['remote' => 'ftps://user:secret@example.com/dir', 'verifycertificate' => '1']);
+	Assert::null($server->onConnectionNotReused);
+});
+
+
 test('cURL verifies the certificate when asked to', function () {
 	if (!extension_loaded('curl')) {
 		Tester\Environment::skip('Requires the cURL extension.');

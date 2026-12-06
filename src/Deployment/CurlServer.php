@@ -16,6 +16,9 @@ class CurlServer extends BaseServer
 {
 	private const Timeout = 90;
 
+	/** @var ?\Closure(): void  called when libcurl opens a new connection for every request */
+	public ?\Closure $onConnectionNotReused = null;
+
 	private ?\CurlHandle $connection = null;
 
 	/** @var array{scheme: string, host: string, user: string, pass: string, port?: int, path?: string} */
@@ -72,6 +75,15 @@ class CurlServer extends BaseServer
 			throw new ServerException('Unable to detect the current directory.');
 		}
 		$this->dir = rtrim(str_replace('""', '"', $m[1]), '/');
+
+		if ($notify = $this->onConnectionNotReused) {
+			$this->onConnectionNotReused = null; // a reconnect does not ask again
+			// some libcurl builds do not reuse FTPS connections, every request then pays for TLS and login
+			$this->command('PWD');
+			if (curl_getinfo($this->connection, CURLINFO_NUM_CONNECTS) > 0) {
+				$notify();
+			}
+		}
 	}
 
 

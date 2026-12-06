@@ -85,6 +85,11 @@ caller of `command()` wrote the `*` itself. Whether a file exists is asked with
 `SIZE` (by `FtpServer` too), so on a server without it `removeFile()` cannot tell a failed
 `DELE` from a missing file and stays silent.
 
+Some libcurl builds do not keep an `ftps://` connection open (8.12.x, the patched 8.5.0 of
+Ubuntu 24.04), so every request pays for a TLS handshake and a login and the number of
+requests per file decides the speed. Distributions backport patches, so the version does
+not tell; `connect()` finds out by a second request and lets the user know.
+
 With `verifyCertificate = yes`, `CurlServer` verifies the certificate of the server, which
 ext-ftp cannot do. It is off by default, because hostings commonly serve a certificate of
 their own domain under the customer's host name and an update of the tool must not stop
