@@ -80,7 +80,8 @@ requests with an absolute path (`CURLFTPMETHOD_NOCWD`, so no working directory t
 everything else is a body-less request carrying the commands in `CURLOPT_QUOTE`. The
 commands go out prefixed with `*`, because cURL closes the connection after a refused
 command and a refusal is how "does not exist" is learnt; the verdict is read from the
-replies collected by the header callback instead. Whether a file exists is asked with
+replies collected by the header callback instead. A refused command throws, unless the
+caller of `command()` wrote the `*` itself. Whether a file exists is asked with
 `SIZE` (by `FtpServer` too), so on a server without it `removeFile()` cannot tell a failed
 `DELE` from a missing file and stays silent.
 
