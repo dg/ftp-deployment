@@ -169,9 +169,9 @@ class CurlServer extends BaseServer
 			$this->pendingRename = null;
 			return;
 		}
-		$this->removeFile($new);
 		$this->pendingRename = [$old, $new];
-		$this->command("RNFR $old", "RNTO $new");
+		// one request instead of three: without connection reuse each one costs a TLS handshake and login
+		$this->command("*DELE $new", "RNFR $old", "RNTO $new");
 		$this->pendingRename = null;
 	}
 
@@ -186,23 +186,27 @@ class CurlServer extends BaseServer
 			return;
 		}
 
-		$parts = explode('/', $dir);
+		$paths = [];
 		$path = '';
-		while (!empty($parts)) {
-			$path .= array_shift($parts);
-			try {
-				if ($path !== '') {
-					$this->command("MKD $path");
-					if ($this->dirPermissions) {
-						$this->chmod($path, $this->dirPermissions);
-					}
-				}
-			} catch (ServerException) {
-				if (!$this->isDir($path)) {
-					throw new ServerException("Cannot create directory '$path'.");
-				}
+		foreach (explode('/', $dir) as $part) {
+			$path .= $part;
+			if ($path !== '') {
+				$paths[] = $path;
 			}
 			$path .= '/';
+		}
+
+		// all levels in one request, the existing ones refuse MKD and CWD confirms the result
+		try {
+			$replies = $this->command(...[...array_map(fn(string $path) => "*MKD $path", $paths), "CWD $dir"]);
+		} catch (ServerException) {
+			throw new ServerException("Cannot create directory '$dir'.");
+		}
+
+		$permissions = $this->dirPermissions;
+		$created = array_filter($paths, fn(int $i) => str_starts_with($replies[$i], '257 '), ARRAY_FILTER_USE_KEY);
+		if ($permissions && $created) {
+			$this->command(...array_map(fn(string $path) => $this->chmodCommand($path, $permissions), $created));
 		}
 	}
 
@@ -338,31 +342,34 @@ class CurlServer extends BaseServer
 
 
 	/**
-	 * Sends commands over the control connection; a refused command throws.
+	 * Sends commands over the control connection; a refused command throws, unless it starts with an asterisk.
+	 * @return list<string>  replies to the commands
 	 * @throws ServerException
 	 */
-	private function command(string ...$commands): void
+	private function command(string ...$commands): array
 	{
 		if (preg_match('#[\r\n]#', implode('', $commands))) {
 			throw new ServerException('Path contains a line break.');
 		}
 
+		$commands = array_values($commands);
 		// cURL would close the connection after a refused command, the asterisk makes it go on
 		$this->request([
 			CURLOPT_URL => $this->buildUrl('/'),
 			CURLOPT_NOBODY => true,
-			CURLOPT_QUOTE => array_map(fn(string $command) => '*' . $command, $commands),
+			CURLOPT_QUOTE => array_map(fn(string $command) => '*' . ltrim($command, '*'), $commands),
 		]);
 
-		$replies = array_slice(preg_grep('#^\d{3} #', $this->replies) ?: [], -count($commands));
+		$replies = array_values(array_slice(preg_grep('#^\d{3} #', $this->replies) ?: [], -count($commands)));
 		if (count($replies) < count($commands)) {
 			throw new ServerException('Unexpected reply of the server.');
 		}
-		foreach ($replies as $reply) {
-			if ($reply[0] >= '4') {
+		foreach ($replies as $i => $reply) {
+			if ($reply[0] >= '4' && $commands[$i][0] !== '*') {
 				throw new ServerException(substr($reply, 4));
 			}
 		}
+		return $replies;
 	}
 
 
@@ -403,8 +410,9 @@ class CurlServer extends BaseServer
 				throw new \Exception('Certificate of the server was not verified: ' . curl_error($connection)
 					. '. Use the host name the certificate is issued for.');
 			}
-			$reply = $this->findReply('[45]\d\d');
-			throw new ServerException($reply === null || curl_errno($connection) === CURLE_OPERATION_TIMEDOUT
+			// only the last reply explains the failure, an earlier refusal may belong to a command allowed to fail
+			$reply = $this->findReply('\d{3}');
+			throw new ServerException($reply === null || $reply[0] < '4' || curl_errno($connection) === CURLE_OPERATION_TIMEDOUT
 				? curl_error($connection)
 				: substr($reply, 4));
 		}
