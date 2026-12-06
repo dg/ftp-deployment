@@ -72,6 +72,13 @@ class ServerFactory
 			},
 			default => new FtpServer(Helpers::buildUrl($urlParts), (bool) $config['passivemode']),
 		};
+		if ($server instanceof CurlServer) {
+			$server->onConnectionNotReused = fn() => $this->logger->log(
+				'Warning: libcurl ' . (curl_version()['version'] ?? '') . ' does not reuse the FTPS connection,'
+				. " which slows down the deployment; set 'curl = no' in the config to deploy faster.",
+				'red',
+			);
+		}
 		$server->filePermissions = empty($config['filepermissions'])
 			? null
 			: (int) octdec($config['filepermissions']);
