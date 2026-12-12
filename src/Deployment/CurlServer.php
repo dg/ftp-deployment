@@ -16,6 +16,9 @@ class CurlServer extends BaseServer
 {
 	private const Timeout = 90;
 
+	/** @var ?\Closure(): void  called once if a command after connect() opened a new connection instead of reusing it */
+	public ?\Closure $onConnectionNotReused = null;
+
 	private ?\CurlHandle $connection = null;
 
 	/** @var array{scheme: string, host: string, user: string, pass: string, port?: int, path?: string} */
@@ -29,6 +32,8 @@ class CurlServer extends BaseServer
 
 	/** @var ?array{string, string} rename that failed, so its outcome is unknown */
 	private ?array $pendingRename = null;
+	private bool $reuseChecked = false;
+	private int $requests = 0;
 
 
 	/**
@@ -65,6 +70,7 @@ class CurlServer extends BaseServer
 	public function connect(): void
 	{
 		$this->connection = curl_init();
+		$this->requests = 0;
 		// in one request, the next one may get a new connection in the login directory
 		$commands = isset($this->url['path']) ? ['CWD ' . $this->url['path'], 'PWD'] : ['PWD'];
 		$this->command(...$commands);
@@ -407,6 +413,14 @@ class CurlServer extends BaseServer
 			throw new ServerException($reply === null || curl_errno($connection) === CURLE_OPERATION_TIMEDOUT
 				? curl_error($connection)
 				: substr($reply, 4));
+		}
+		// CURLINFO_NUM_CONNECTS counts the data connection of a transfer too, so only a command tells
+		if (!$this->reuseChecked && ++$this->requests >= 2 && !empty($options[CURLOPT_NOBODY])) {
+			$this->reuseChecked = true;
+			// some libcurl builds do not reuse FTPS connections, every request then pays for TLS and login
+			if (curl_getinfo($connection, CURLINFO_NUM_CONNECTS) > 0 && $this->onConnectionNotReused) {
+				($this->onConnectionNotReused)();
+			}
 		}
 		return is_string($result) ? $result : '';
 	}
