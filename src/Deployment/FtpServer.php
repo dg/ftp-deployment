@@ -14,7 +14,8 @@ namespace Deployment;
  */
 class FtpServer extends BaseServer
 {
-	private const BlockSize = 400000;
+	// nanoseconds between progress callbacks, which also check for Ctrl+C; ftp_nb_continue() sends only 4 KB a call
+	private const ProgressInterval = 100_000_000;
 
 	/** @var resource|null */
 	private $connection;
@@ -103,29 +104,43 @@ class FtpServer extends BaseServer
 	public function writeFile(string $local, string $remote, ?callable $progress = null): void
 	{
 		$size = max(filesize($local), 1);
-		$blocks = 0;
+		$handle = Safe::fopen($local, 'rb');
+		$started = false;
+		$reconnect = false;
 		$reconnects = 0;
-		do {
-			if ($progress) {
-				$progress(min($blocks * self::BlockSize * 100 / $size, 100));
-			}
-
-			try {
-				$ret = $blocks === 0
-					? Safe::ftp_nb_put($this->getConnection(), $remote, $local, FTP_BINARY)
-					: Safe::ftp_nb_continue($this->getConnection());
-			} catch (ServerException $e) {
-				if ($this->url['scheme'] !== 'ftps' || ++$reconnects > 3) {
-					throw $e;
+		try {
+			do {
+				if ($progress) {
+					$progress(min(ftell($handle) * 100 / $size, 100));
 				}
-				$this->connect();
-				$blocks = 0;
-				$ret = Safe::ftp_nb_put($this->getConnection(), $remote, $local, FTP_BINARY);
-			}
 
-			$blocks++;
-			usleep(10000);
-		} while ($ret === FTP_MOREDATA);
+				try {
+					if ($reconnect) {
+						$this->connect();
+						$reconnect = false;
+					}
+					$ret = $started
+						? Safe::ftp_nb_continue($this->getConnection())
+						: Safe::ftp_nb_fput($this->getConnection(), $remote, $handle, FTP_BINARY);
+					$started = true;
+					$until = hrtime(true) + self::ProgressInterval;
+					while ($ret === FTP_MOREDATA && hrtime(true) < $until) {
+						$ret = Safe::ftp_nb_continue($this->getConnection());
+					}
+				} catch (ServerException $e) {
+					if ($this->url['scheme'] !== 'ftps' || ++$reconnects > 3) {
+						throw $e;
+					}
+					rewind($handle);
+					$started = false;
+					$reconnect = true;
+					$ret = FTP_MOREDATA;
+					continue;
+				}
+			} while ($ret === FTP_MOREDATA);
+		} finally {
+			fclose($handle);
+		}
 
 		if ($this->filePermissions) {
 			$this->chmod($remote, $this->filePermissions);
@@ -146,12 +161,7 @@ class FtpServer extends BaseServer
 		try {
 			Safe::ftp_delete($conn, $file);
 		} catch (ServerException $e) {
-			$list = [];
-			try {
-				$list = Safe::ftp_nlist($conn, $file . '*');
-			} catch (ServerException) {
-			}
-			if (in_array($file, $list, true)) {
+			if (Safe::ftp_size($conn, $file) !== -1) {
 				throw $e;
 			}
 		}

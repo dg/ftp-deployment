@@ -26,7 +26,7 @@ namespace Deployment;
  * @method static void ftp_login(resource $ftp_stream, string $username, string $password)
  * @method static string ftp_mkdir(resource $ftp_stream, string $directory)
  * @method static int ftp_nb_continue(resource $ftp_stream)
- * @method static int ftp_nb_put(resource $ftp_stream, string $remote_file, string $local_file, int $mode, int $startpos = 0)
+ * @method static int ftp_nb_fput(resource $ftp_stream, string $remote_file, resource $stream, int $mode, int $startpos = 0)
  * @method static list<string> ftp_nlist(resource $ftp_stream, string $directory)
  * @method static void ftp_pasv(resource $ftp_stream, bool $pasv)
  * @method static string ftp_pwd(resource $ftp_stream)
