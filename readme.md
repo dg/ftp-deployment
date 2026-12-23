@@ -257,3 +257,10 @@ publicKey = '/key/id_rsa.pub'
 privateKey = '/key/id_rsa'
 passPhrase = 'yourpass' #optional - If needed passphrase for privateKey
 ```
+
+
+Supported Versions
+------------------
+
+Version **3.9** is supported. Versions 3.8 and older have reached their end of support
+and receive no further fixes.
