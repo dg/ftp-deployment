@@ -11,7 +11,6 @@ namespace Deployment;
 
 /**
  * PHP functions rewritten to throw exceptions instead of returning false.
- *
  * @method static void copy(string $source, string $dest)
  * @method static \Directory dir(string $directory)
  * @method static resource fopen(string $filename, string $mode, bool $use_include_path = false)
