@@ -124,6 +124,9 @@ class FtpServer extends BaseServer
 						throw new ServerException(str_replace('ftp_nb_continue(): ', '', error_get_last()['message'] ?? 'Upload failed.'));
 					}
 				}
+			} catch (\Throwable $e) {
+				$this->abortUpload($handle);
+				throw $e;
 			} finally {
 				fclose($handle);
 			}
@@ -135,6 +138,24 @@ class FtpServer extends BaseServer
 		if ($progress) {
 			$progress(100);
 		}
+	}
+
+
+	/**
+	 * Ends an unfinished upload; closing a connection with one over TLS makes PHP crash.
+	 * @param  resource  $handle
+	 */
+	private function abortUpload($handle): void
+	{
+		$conn = $this->getConnection();
+		@ftp_set_option($conn, FTP_TIMEOUT_SEC, 1); // @ the connection may be lost
+		fseek($handle, 0, SEEK_END); // there is nothing more to send
+		for ($i = 0; $i < 5; $i++) { // a busy line is waited for a second
+			if (@ftp_nb_continue($conn) !== FTP_MOREDATA) { // @ the upload may have already failed
+				return;
+			}
+		}
+		@ftp_nb_fput($conn, "\n", $handle, FTP_ASCII); // @ an invalid name makes PHP drop the previous upload
 	}
 
 

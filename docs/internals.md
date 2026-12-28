@@ -66,7 +66,8 @@ the method with a no-retry flag that unwraps `RetryServer`. `FtpServer::writeFil
 carries its own **FTPS mid-upload reconnect** for dropped secure connections. It calls
 `ftp_nb_continue()` directly, not through `Safe`: a line busy for a second is only a warning
 of ext-ftp and the upload goes on, whereas `Safe` would turn it into a failure and start the
-file over.
+file over. A connection must not be closed with an unfinished TLS upload, PHP may crash then,
+so an upload that failed or was interrupted always goes through `abortUpload()`.
 **`InterruptHandler`** is a cooperative, flag-based cancel checked at defined points;
 **skip and cancel have different cleanup semantics** for the `.deploytmp` files, which
 is why skipped paths flow back into the deployment-file regeneration above.
