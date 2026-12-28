@@ -171,7 +171,11 @@ class FtpServer extends BaseServer
 			$this->pendingRename = null;
 			return;
 		}
-		$this->removeFile($new);
+		try {
+			Safe::ftp_delete($this->getConnection(), $new);
+		} catch (ServerException) {
+			// it may not exist; when the refusal matters, the rename fails too
+		}
 		$this->pendingRename = [$old, $new];
 		Safe::ftp_rename($this->getConnection(), $old, $new); // TODO: zachovat permissions
 		$this->pendingRename = null;
