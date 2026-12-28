@@ -163,6 +163,9 @@ data/* - ignore everything inside the 'data' folder, but the folder will be crea
 project.pp[jx] - ignore files or folders 'project.ppj' and 'project.ppx'
 ```
 
+When you add a path that has already been deployed to `ignore`, the next deployment deletes its files from the server.
+To keep them there, deploy as usual first, then add the path to `ignore` and deploy once with `allowDelete = no`.
+
 Files `.git`, `.svn`, `.idea`, `.claude`, `Thumbs.db` and `.DS_Store` are always ignored. Files `*.bak` and `.git*` are
 ignored too, unless an exception such as `!.gitlab-ci.yml` says otherwise.
 
