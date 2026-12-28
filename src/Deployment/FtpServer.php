@@ -148,7 +148,8 @@ class FtpServer extends BaseServer
 		try {
 			Safe::ftp_delete($conn, $file);
 		} catch (ServerException $e) {
-			if (Safe::ftp_size($conn, $file) !== -1) {
+			// the size is -1 also when the connection is lost, but then there is no reply to NOOP either
+			if (Safe::ftp_size($conn, $file) !== -1 || !Safe::ftp_raw($conn, 'NOOP')) {
 				throw $e;
 			}
 		}
