@@ -227,7 +227,7 @@ This tool will combine scripts together and minify them with the Closure Compile
 Installing FTP Deployment
 -------------------------
 
-FTP Deployment requires PHP 8.2 or later. It also requires openssl extensions for ftps:// and SSH2 extension for sftp:// connections. With the cURL extension loaded, ftps:// goes through it, which is much faster against servers that insist on reusing the TLS session for data connections (ProFTPD, for one).
+FTP Deployment requires PHP 8.2 or later. It also requires openssl extensions for ftps:// and SSH2 extension for sftp:// connections. With the cURL extension loaded, ftps:// goes through it, which is much faster against servers that insist on reusing the TLS session for data connections (ProFTPD, for one). Some libcurl builds (8.12.x, the one in Ubuntu 24.04) open a new connection for every request, though, and are slower; the tool then suggests `curl = no`, unless `verifyCertificate` is on.
 
 **Security note:** the `ftps://` protocol encrypts the connection but by default does **not** validate the server's TLS certificate, so it is not protected against an active man-in-the-middle attacker. Turn the validation on with `verifyCertificate = yes`; it needs the cURL extension, and the certificate has to be issued for the host name in `remote` (hostings often serve one issued for their own domain, in which case use that name instead of your own). With `sftp://` or `phpsec://` the server is authenticated by the `hostKey` option (see the sample config), which verifies its host key fingerprint.
 
