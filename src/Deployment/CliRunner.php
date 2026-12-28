@@ -16,7 +16,7 @@ use Nette\CommandLine\{Attributes as Cli, ColorDepth, Command, Console, Normaliz
  */
 class CliRunner
 {
-	public const Version = '3.9.0';
+	public const Version = '3.9.1';
 
 	/** @var array<string, string|bool> */
 	public array $defaults = [
