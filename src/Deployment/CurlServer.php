@@ -310,23 +310,13 @@ class CurlServer extends BaseServer
 
 	private function isDir(string $dir): bool
 	{
-		try {
-			$this->command("CWD $dir");
-			return true;
-		} catch (ServerException) {
-			return false;
-		}
+		return $this->command("*CWD $dir")[0][0] === '2';
 	}
 
 
 	private function isFile(string $file): bool
 	{
-		try {
-			$this->command('TYPE I', "SIZE $file");
-			return true;
-		} catch (ServerException) {
-			return false;
-		}
+		return $this->command('TYPE I', "*SIZE $file")[1][0] === '2';
 	}
 
 
