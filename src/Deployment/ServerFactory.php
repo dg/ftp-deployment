@@ -86,6 +86,10 @@ class ServerFactory
 		$server->dirPermissions = empty($config['dirpermissions'])
 			? null
 			: (int) octdec($config['dirpermissions']);
+		$server->allowChmod = (bool) ($config['allowchmod'] ?? true);
+		if (!$server->allowChmod && ($server->filePermissions || $server->dirPermissions)) {
+			throw new \Exception("Options 'filePermissions' and 'dirPermissions' cannot be used with 'allowChmod = no'.");
+		}
 
 		return new RetryServer($server, $this->logger, $this->interruptHandler);
 	}

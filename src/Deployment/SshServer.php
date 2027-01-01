@@ -150,7 +150,7 @@ class SshServer extends BaseServer
 			$this->removeFile($new);
 		}
 		Safe::ssh2_sftp_rename($this->getConnection(), $old, $new);
-		if (!empty($perms)) {
+		if ($this->allowChmod && !empty($perms)) {
 			Safe::ssh2_sftp_chmod($this->getConnection(), $new, $perms);
 		}
 	}
