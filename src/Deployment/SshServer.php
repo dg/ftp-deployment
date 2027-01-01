@@ -146,13 +146,13 @@ class SshServer extends BaseServer
 	public function renameFile(string $old, string $new): void
 	{
 		if (file_exists($path = 'ssh2.sftp://' . (int) $this->getConnection() . $new)) {
-			$perms = fileperms($path);
+			// a refused chmod must not leave the target deleted, so it goes first
+			if ($perms = fileperms($path)) {
+				$this->chmod($old, $perms & 0o7777);
+			}
 			$this->removeFile($new);
 		}
 		Safe::ssh2_sftp_rename($this->getConnection(), $old, $new);
-		if (!empty($perms)) {
-			Safe::ssh2_sftp_chmod($this->getConnection(), $new, $perms);
-		}
 	}
 
 
