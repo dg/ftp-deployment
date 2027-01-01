@@ -137,7 +137,8 @@ requireCompressMark = no
 ; file which contains hashes of all uploaded files (defaults to .htdeployment)
 deploymentFile = .deployment
 
-; does the server allow chmod? With "no", replaced files and new directories get the permissions set by the server (defaults to yes)
+; "no" is for SFTP servers that refuse chmod; replaced files then lose their permissions (such as 0600 or the executable bit)
+; and get the defaults of the server (defaults to yes)
 allowChmod = yes
 
 ; default permissions for new files (defaults to none)

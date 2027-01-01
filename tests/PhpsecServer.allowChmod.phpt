@@ -31,7 +31,7 @@ class FakeSftp extends SFTP
 
 	public function fileperms($path)
 	{
-		return 0o100754;
+		return $path === '/file' ? 0o100754 : 0o100644;
 	}
 
 
