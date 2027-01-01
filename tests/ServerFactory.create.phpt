@@ -77,6 +77,22 @@ test('other protocols', function () {
 });
 
 
+test('allowChmod', function () {
+	$remote = ['remote' => 'phpsec://user@example.com/dir'];
+	Assert::true(createServer($remote)->allowChmod);
+	Assert::true(createServer($remote + ['allowchmod' => '1'])->allowChmod);
+	Assert::false(createServer($remote + ['allowchmod' => ''])->allowChmod);
+
+	foreach (['filepermissions', 'dirpermissions'] as $option) {
+		Assert::exception(
+			fn() => createServer($remote + ['allowchmod' => '', $option => '0755']),
+			Exception::class,
+			"Options 'filePermissions' and 'dirPermissions' cannot be used with 'allowChmod = no'.",
+		);
+	}
+});
+
+
 test('invalid remote', function () {
 	Assert::exception(
 		fn() => createServer(['remote' => '']),

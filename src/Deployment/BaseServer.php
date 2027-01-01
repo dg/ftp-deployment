@@ -20,6 +20,9 @@ abstract class BaseServer implements Server
 	/** permissions applied to created directories, or null to keep server defaults */
 	public ?int $dirPermissions = null;
 
+	/** false when the server refuses chmod; replaced files and new directories then get server defaults */
+	public bool $allowChmod = true;
+
 
 	/**
 	 * Runs a shell command when the SFTP subsystem refuses an operation the shell allows.

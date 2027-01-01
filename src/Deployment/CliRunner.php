@@ -27,6 +27,7 @@ class CliRunner
 		'include' => '',
 		'ignore' => '',
 		'allowdelete' => true,
+		'allowchmod' => true,
 		'purge' => '',
 		'before' => '',
 		'afterupload' => '',

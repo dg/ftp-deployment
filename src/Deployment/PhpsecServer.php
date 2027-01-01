@@ -114,7 +114,7 @@ class PhpsecServer extends BaseServer
 		if ($sftp->rename($old, $new) === false) {
 			throw new ServerException('Unable to rename file');
 		}
-		if (!empty($perms)) {
+		if ($this->allowChmod && !empty($perms)) {
 			if ($sftp->chmod($perms, $new) === false) {
 				throw new ServerException('Unable to chmod file after renaming');
 			}
@@ -129,7 +129,9 @@ class PhpsecServer extends BaseServer
 			if ($sftp->mkdir($dir) === false) {
 				$this->executeFallback('mkdir -p ' . Helpers::escapeShellArg($dir), new ServerException('Unable to create directory'));
 			}
-			$this->chmod($dir, $this->dirPermissions ?: 0o777);
+			if ($this->allowChmod) {
+				$this->chmod($dir, $this->dirPermissions ?: 0o777);
+			}
 		}
 	}
 
