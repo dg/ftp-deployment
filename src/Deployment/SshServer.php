@@ -146,13 +146,14 @@ class SshServer extends BaseServer
 	public function renameFile(string $old, string $new): void
 	{
 		if (file_exists($path = 'ssh2.sftp://' . (int) $this->getConnection() . $new)) {
+			// a refused chmod must not leave the target deleted, so it goes first
 			$perms = fileperms($path);
+			if ($perms && $perms !== @fileperms('ssh2.sftp://' . (int) $this->getConnection() . $old)) { // @ the file may not exist
+				$this->chmod($old, $perms & 0o7777);
+			}
 			$this->removeFile($new);
 		}
 		Safe::ssh2_sftp_rename($this->getConnection(), $old, $new);
-		if (!empty($perms)) {
-			Safe::ssh2_sftp_chmod($this->getConnection(), $new, $perms);
-		}
 	}
 
 
@@ -255,6 +256,9 @@ class SshServer extends BaseServer
 	public function execute(string $command): string
 	{
 		$stream = Safe::ssh2_exec($this->connection(), $command);
+		if (function_exists('ssh2_send_eof')) { // a forced sftp-server would wait for the input forever
+			Safe::ssh2_send_eof($stream);
+		}
 		Safe::stream_set_blocking($stream, true);
 		$out = Safe::stream_get_contents($stream);
 		fclose($stream);

@@ -106,18 +106,17 @@ class PhpsecServer extends BaseServer
 	{
 		$sftp = $this->getConnection();
 		if ($sftp->file_exists($new)) {
+			// a refused chmod must not leave the target deleted, so it goes first
 			$perms = $sftp->fileperms($new);
+			if ($perms && $perms !== $sftp->fileperms($old)) {
+				$this->chmod($old, $perms & 0o7777);
+			}
 			if ($sftp->delete($new) === false) {
 				throw new ServerException('Unable to delete target file during rename');
 			}
 		}
 		if ($sftp->rename($old, $new) === false) {
 			throw new ServerException('Unable to rename file');
-		}
-		if (!empty($perms)) {
-			if ($sftp->chmod($perms, $new) === false) {
-				throw new ServerException('Unable to chmod file after renaming');
-			}
 		}
 	}
 

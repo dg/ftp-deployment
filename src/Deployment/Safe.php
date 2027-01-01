@@ -45,6 +45,7 @@ namespace Deployment;
  * @method static void ssh2_auth_pubkey_file(resource $session, string $username, string $pubkeyfile, string $privkeyfile, string $passphrase)
  * @method static resource ssh2_connect(string $host, int $port = 22, array<string, mixed> $methods = [], array<string, mixed> $callbacks = [])
  * @method static resource ssh2_exec(resource $session, string $command, string $pty = '', array<string, string> $env = [], int $width = 80, int $height = 25, int $width_height_type = 0)
+ * @method static void ssh2_send_eof(resource $channel)
  * @method static resource ssh2_sftp(resource $session)
  * @method static void ssh2_sftp_chmod(resource $sftp, string $filename, int $mode)
  * @method static void ssh2_sftp_mkdir(resource $sftp, string $dirname, int $mode = 0777, bool $recursive = false)
