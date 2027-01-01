@@ -255,6 +255,9 @@ class SshServer extends BaseServer
 	public function execute(string $command): string
 	{
 		$stream = Safe::ssh2_exec($this->connection(), $command);
+		if (function_exists('ssh2_send_eof')) { // a forced sftp-server would wait for the input forever
+			ssh2_send_eof($stream);
+		}
 		Safe::stream_set_blocking($stream, true);
 		$out = Safe::stream_get_contents($stream);
 		fclose($stream);
