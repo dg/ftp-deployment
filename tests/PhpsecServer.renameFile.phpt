@@ -98,6 +98,23 @@ test('refused chmod keeps the replaced file', function () {
 });
 
 
+test('repeated attempt after a refused chmod keeps the replaced file', function () {
+	$sftp = new FakeSftp(['/file' => 0o100754, '/file.deploytmp' => 0o100600], chmodAllowed: false);
+	$server = createServer($sftp);
+	for ($i = 0; $i < 2; $i++) {
+		Assert::exception(fn() => $server->renameFile('/file.deploytmp', '/file'), ServerException::class);
+	}
+	Assert::true(isset($sftp->files['/file']));
+});
+
+
+test('same permissions are not set again', function () {
+	$sftp = new FakeSftp(['/file' => 0o100644, '/file.deploytmp' => 0o100644], chmodAllowed: false);
+	createServer($sftp)->renameFile('/file.deploytmp', '/file');
+	Assert::same(['delete /file', 'rename /file.deploytmp /file'], $sftp->log);
+});
+
+
 test('new file is only renamed', function () {
 	$sftp = new FakeSftp(['/file.deploytmp' => 0o100600]);
 	createServer($sftp)->renameFile('/file.deploytmp', '/file');

@@ -147,7 +147,8 @@ class SshServer extends BaseServer
 	{
 		if (file_exists($path = 'ssh2.sftp://' . (int) $this->getConnection() . $new)) {
 			// a refused chmod must not leave the target deleted, so it goes first
-			if ($perms = fileperms($path)) {
+			$perms = fileperms($path);
+			if ($perms && $perms !== @fileperms('ssh2.sftp://' . (int) $this->getConnection() . $old)) { // @ the file may not exist
 				$this->chmod($old, $perms & 0o7777);
 			}
 			$this->removeFile($new);

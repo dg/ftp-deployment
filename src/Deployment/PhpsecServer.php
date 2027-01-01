@@ -107,7 +107,8 @@ class PhpsecServer extends BaseServer
 		$sftp = $this->getConnection();
 		if ($sftp->file_exists($new)) {
 			// a refused chmod must not leave the target deleted, so it goes first
-			if ($perms = $sftp->fileperms($new)) {
+			$perms = $sftp->fileperms($new);
+			if ($perms && $perms !== $sftp->fileperms($old)) {
 				$this->chmod($old, $perms & 0o7777);
 			}
 			if ($sftp->delete($new) === false) {
